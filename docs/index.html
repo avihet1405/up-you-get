@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Up You Get: draw a creature, it learns to walk</title>
+<meta name="description" content="Draw a creature. It puffs up into a robot and teaches itself to walk, live in your browser.">
+<style>
+:root{--ink:#2b2a33;--paper:#fbf7ec;--red:#e4572e;--blue:#2e7dd1;--line:#b9d3ea}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);color:var(--ink);font:500 16px/1.4 ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Trebuchet MS",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+canvas{display:block;touch-action:none}#gl{position:fixed;inset:0;width:100%;height:100%}
+#sheet{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:max(14px,env(safe-area-inset-top)) 14px max(14px,env(safe-area-inset-bottom));transition:opacity .35s;background:var(--paper)}
+#sheet.off{opacity:0;pointer-events:none}
+h1{margin:0;font-size:clamp(28px,5vw,46px);line-height:1;letter-spacing:-.02em}
+#sheet p{margin:0;text-align:center;max-width:34em}
+#pad{background:#fff;border-radius:6px;box-shadow:0 1px 0 #0002,0 14px 34px #5a4a2a33;cursor:crosshair;max-width:100%;touch-action:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+button{font:inherit;color:inherit;border:2px solid var(--ink);background:#fff;border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
+button:hover{background:#fff3c9}button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}button:disabled{opacity:.4;cursor:default}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:700;font-size:18px;padding:10px 24px}button.go:hover{background:#c9431d}
+.dot{width:44px;height:44px;padding:0;border-width:3px;border-color:#fff;box-shadow:0 0 0 2px #0002}.dot[aria-pressed=true]{box-shadow:0 0 0 3px var(--ink)}
+#hud{position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .35s}#hud.on{opacity:1}#hud.on button{pointer-events:auto}
+#say{position:absolute;top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,640px);text-align:center;font-size:clamp(20px,3.4vw,32px);font-weight:700;line-height:1.15;text-wrap:balance}
+#say small{display:block;font-size:16px;font-weight:500;margin-top:6px}
+#acts{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;padding:0 12px}
+#acts.busy button:not(#again){display:none}#graph{position:absolute;left:18px;bottom:88px;width:220px}@media(max-width:700px){#graph{width:130px;bottom:150px}}
+#err{color:#b3261e;min-height:1.4em;font-weight:700}
+</style></head><body>
+<canvas id="gl" aria-label="3D view of your creature"></canvas>
+<section id="sheet">
+ <h1>Up You Get</h1>
+ <p>Draw a creature from the side, facing right. It will get up and teach itself to walk.</p>
+ <canvas id="pad" width="1200" height="760"></canvas>
+ <div class="row" id="inks" role="group" aria-label="Crayons"></div>
+ <p id="err" role="status"></p>
+ <div class="row"><button id="undo">Undo</button><button id="clear">Clear</button><button id="idea">Give me one</button><button id="wake" class="go">Wake it up</button></div>
+</section>
+<section id="hud"><div id="say" role="status" aria-live="polite"></div><canvas id="graph" width="440" height="240" aria-label="Best distance per round of practice"></canvas>
+ <div class="row" id="acts"><button id="shove">Shove it</button><button id="pull">Pull off a leg</button><button id="more" class="go" hidden>Let it learn again</button><button id="share">Copy link</button><button id="glb">Save 3D model</button><button id="again">Draw another</button></div></section>
+<script type="module" src="app.js"></script></body></html>
