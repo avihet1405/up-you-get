@@ -6,7 +6,7 @@ export function puff(poly,D,uvOf){
   // Rings shrink toward the middle: grid points inside, stitched to the outline by ear clipping on cells.
   const nx=Math.ceil((x1-x0)/step)+1,ny=Math.ceil((y1-y0)/step)+1,id=new Int32Array(nx*ny).fill(-1),V=[]; let far=0;
   for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=x0+i*step,y=y0+j*step;
-    let ok=inside([x,y],poly),d=near(x,y); if(ok||d<step*.75){id[j*nx+i]=V.length;V.push(ok?[x,y,d]:[...snap(x,y),0]);far=Math.max(far,ok?d:0);}}
+    let ok=inside([x,y],poly),d=near(x,y); if(ok||d<step*1.45){id[j*nx+i]=V.length;V.push(ok?[x,y,d]:[...snap(x,y),0]);far=Math.max(far,ok?d:0);}}
   function snap(x,y){let b=1e9,o=[x,y];for(let i=0;i<poly.length;i++){const a=poly[i],c=poly[(i+1)%poly.length],dx=c[0]-a[0],dy=c[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1))),q=[a[0]+dx*t,a[1]+dy*t],d=Math.hypot(x-q[0],y-q[1]);if(d<b){b=d;o=q;}}return o;}
   const R=Math.min(far,D*.62),pos=[],uv=[],idx=[],n=V.length;
   for(const s of [1,-1]) for(const [x,y,d] of V){const k=1-Math.min(1,d/R),h=D/2*Math.sqrt(Math.max(0,1-k*k)); pos.push(x,-s*h,y); uv.push(...uvOf(x,y));}
