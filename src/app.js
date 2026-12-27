@@ -152,7 +152,8 @@ const goal=new T.Vector3(),want=new T.Vector3();
 function frame(t){const dt=Math.min(.05,(t-then)/1000);then=t;if(mode==='learn')stepRace(dt);else if(mode==='walk'||mode==='hurt')stepWalk(dt);stepBits(dt);
   if(mode==='learn'&&play){const lead=Math.max(0,...play.runs.slice(0,3).map(r=>r.rec[Math.min(r.rec.length/r.nq-1,play.t*50|0)*r.nq]));goal.set(lead*.5+.2,-.2,.55);want.set(goal.x-1.5-lead*.1,-6-lead*.2,3.5);cam.position.lerp(want,1-Math.exp(-dt*1.6));orb.target.lerp(goal,1-Math.exp(-dt*3));}
   else if(sim&&champ&&mode!=='rise'){const q=sim.d.qpos;goal.set(q[0],q[1],robot.rest*.8);V.copy(goal).sub(orb.target);const k=1-Math.exp(-dt*4);orb.target.addScaledVector(V,k);cam.position.addScaledVector(V,k);const r=cam.position.distanceTo(orb.target);if(entered!==token){want.set(goal.x+1.0,goal.y-2.9,goal.z+.75);cam.position.lerp(want,1-Math.exp(-dt*2));if(mode==='walk'&&cam.position.distanceTo(want)<.15)entered=token;}}
+  if(shot&&sim){const q=sim.d.qpos;orb.target.set(q[0]+shot.t[0],q[1]+shot.t[1],shot.t[2]);cam.position.set(q[0]+shot.c[0],q[1]+shot.c[1],shot.c[2]);}
   sun.position.set(orb.target.x-3,orb.target.y-4,8);sun.target.position.copy(orb.target);orb.update();R.render(S,cam);requestAnimationFrame(frame);}
-let entered=-1;$('#gl').addEventListener('pointerdown',()=>entered=token);
+let entered=-1,shot=null;$('#gl').addEventListener('pointerdown',()=>entered=token);
 size();const given=unpack(location.hash.slice(1));if(given.length)strokes=given;drawPad();requestAnimationFrame(frame);
-window.__app={get mode(){return mode;},get best(){return best;},get hist(){return hist;},get falls(){return falls;},set strokes(s){strokes=s;drawPad();},wake,get sim(){return sim;}};
+window.__app={get mode(){return mode;},get best(){return best;},get hist(){return hist;},get falls(){return falls;},set strokes(s){strokes=s;drawPad();},wake,get sim(){return sim;},set shot(v){shot=v;},ideas};
