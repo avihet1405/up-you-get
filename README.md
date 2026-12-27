@@ -29,7 +29,7 @@ From `node test/lost.mjs`, distance in 5 simulated seconds, one training run eac
 | Four legs | 1.98 m | 0.37 m, fell | 1.44 m |
 | Eight legs | 1.13 m | 0.43 m | 1.00 m |
 
-It does not always recover. In the same test the tall giraffe kept falling after it lost a leg.
+It does not always recover. `test/reliable.mjs` runs the full course, ending with 20 seconds on its feet, on four of the starter drawings with two seeds each. All 8 whole creatures passed. After losing a leg, the four-legged and eight-legged ones passed 4 out of 4, and the two-legged one and the tall giraffe passed 0 out of 4. The page says so when that happens.
 
 ## Run it
 

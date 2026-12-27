@@ -55,7 +55,9 @@ function skin(d){const c=document.createElement('canvas'),b=d.box,m=16,k=Math.mi
   g.fillStyle='#fffdf6';g.fillRect(b.x0-m,b.y0-m,5e3,5e3);wash(g,d.poly,d.color);g.save();g.beginPath();d.poly.forEach((q,i)=>i?g.lineTo(...q):g.moveTo(...q));g.closePath();g.clip();g.lineCap='round';g.strokeStyle=d.color;const w=b.x1-b.x0,h=b.y1-b.y0;for(let i=0;i<(w+h)/3.2;i++){g.globalAlpha=.1+Math.random()*.2;g.lineWidth=3+Math.random()*6;const x=b.x0-h*.6+(w+h*1.2)*Math.random(),y=b.y0+h*Math.random(),L=50+Math.random()*90;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+L*.4,y-L*.3+Math.random()*10,x+L*.75,y-L*.75);g.stroke();}g.restore();
   crayon(g,[...d.poly,d.poly[0]],d.color,14,.12);d.marks.forEach(s=>{if(!s.eye)crayon(g,s.pts,s.color,10,.15);});const t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;t.anisotropy=8;
   return{t,uv:(x,y)=>[(x/robot.S+robot.cx-b.x0+m)/(c.width/k),1-(-y/robot.S+robot.cy-b.y0+m)/(c.height/k)]};}
-function findEyes(d){d.marks.forEach(s=>{const x=s.pts.map(p=>p[0]),y=s.pts.map(p=>p[1]),w=Math.max(...x)-Math.min(...x),h=Math.max(...y)-Math.min(...y);s.eye=!s.loose&&Math.max(w,h)<Math.max(d.box.x1-d.box.x0,d.box.y1-d.box.y0)*.22&&w<h*2.2&&h<w*2.2;if(s.eye)s.at=[(Math.max(...x)+Math.min(...x))/2,(Math.max(...y)+Math.min(...y))/2,Math.max(w,h)/2];});}
+function findEyes(d){d.marks.forEach(s=>{const x=s.pts.map(p=>p[0]),y=s.pts.map(p=>p[1]),w=Math.max(...x)-Math.min(...x),h=Math.max(...y)-Math.min(...y);s.eye=!s.loose&&Math.max(w,h)<Math.max(d.box.x1-d.box.x0,d.box.y1-d.box.y0)*.22&&w<h*2.2&&h<w*2.2;if(s.eye)s.at=[(Math.max(...x)+Math.min(...x))/2,(Math.max(...y)+Math.min(...y))/2,Math.max(w,h)/2];});
+  // The eye is the round mark nearest the top front. One beside it can be the other eye. The rest are spots.
+  const e=d.marks.filter(s=>s.eye).sort((a,b)=>(b.at[0]-b.at[1])-(a.at[0]-a.at[1]));e.slice(1).forEach(s=>{if(Math.hypot(s.at[0]-e[0].at[0],s.at[1]-e[0].at[1])>4.5*Math.max(s.at[2],e[0].at[2]))s.eye=false;});}
 const brass=new T.MeshStandardMaterial({color:'#d9a441',metalness:.55,roughness:.35}),white=new T.MeshStandardMaterial({color:'#fff',roughness:.25}),black=new T.MeshStandardMaterial({color:'#1d1c24',roughness:.15});
 // A kit is a list of {body, geo, mat}: which physics body each piece rides on.
 function makeKit(){const items=[],sk=skin(D),names=['body'];const add=(name,geo,mat,extra={})=>{let i=names.indexOf(name);if(i<0)i=names.push(name)-1;items.push({b:i,geo,mat,...extra});};
@@ -86,14 +88,18 @@ function pose(g,d,ids,squash=1){g.children.forEach(m=>{m.matrix.copy(bodyMat(d,i
 const NW=Math.max(1,Math.min(8,(navigator.hardwareConcurrency||4)-1)),W=Array.from({length:NW},()=>new Worker(new URL('worker.js',import.meta.url),{type:'module'}));let job=0;const wait=new Map();
 W.forEach(w=>w.onmessage=e=>{if(e.data.id!==undefined){wait.get(e.data.id)?.(e.data.out);wait.delete(e.data.id);}});
 async function tryAll(ws,secs){const n=Math.ceil(ws.length/NW);const r=await Promise.all(W.map((w,i)=>{const part=ws.slice(i*n,(i+1)*n);if(!part.length)return[];return new Promise(ok=>{const id=job++;wait.set(id,ok);w.postMessage({id,ws:part,secs});});}));return r.flat();}
-async function practise(from){const me=++token,rand=rng(Date.now()&0xffff);W.forEach(w=>w.postMessage({robot:robot}));dist=from??start(robot.joints);best=null;hist=[];const rounds=[],finals=[];let shown=-1;mode='learn';buttons();
-  const train=(async()=>{for(let g=0;g<ROUNDS&&me===token;g++){const secs=g<50?5:8;if(g===50&&best)best.score=-1e9;const runs=await tryAll(Array.from({length:POP},(_,i)=>i===0&&best?best.w:sample(dist,rand)),secs);if(me!==token)return;const e=update(dist,runs,KEEP);if(!best||e.score>best.score)best=e;
+async function practise(from){const me=++token,rand=rng(Date.now()&0xffff);W.forEach(w=>w.postMessage({robot:robot}));dist=from??start(robot.joints);best=null;tries=0;hist=[];const rounds=[],finals=[];let shown=-1;mode='learn';buttons();
+  const train=(async()=>{for(let g=0;g<ROUNDS&&me===token;g++){const secs=g<50?5:8;if(g===50&&best)best.score=-1e9;const runs=await tryAll(Array.from({length:POP},(_,i)=>i===0&&best?best.w:sample(dist,rand)),secs);if(me!==token)return;tries+=POP;const e=update(dist,runs,KEEP);if(!best||e.score>best.score)best=e;
       if(g>=50)finals.push(...runs.sort((a,b)=>b.score-a.score).slice(0,3).map(r=>r.w));hist.push(Math.max(0,best.x/(secs/5)));rounds.push({g,runs:[...runs].sort((a,b)=>b.score-a.score).slice(0,LANES)});if(rounds.length>1&&shown<rounds.length-2)rounds[rounds.length-2]=null;graph();}
     // Final exam: the best of the late rounds walk for 20 seconds. Staying up counts first, then distance.
-    say('Last exam: 20 seconds on its feet.');const ex=await tryAll([best.w,...finals.slice(-79)],20);if(me!==token)return;ex.sort((a,b)=>a.fell-b.fell||b.score-a.score);best=ex[0];})();
+    const exam=async()=>{const ex=await tryAll([best.w,...finals.slice(-79)],20);tries+=80;ex.sort((a,b)=>a.fell-b.fell||b.score-a.score);if(me===token)best=ex[0];};
+    say('Last exam: 20 seconds on its feet.');await exam();
+    for(let k=0;k<2&&best.fell&&me===token;k++){say('It fell in the exam. Back to practice.',`${tries.toLocaleString()} tries so far.`);finals.length=0;dist={mean:Float64Array.from(best.w),std:start(robot.joints).std.map(v=>v*.35)};let top=null;
+      for(let g=0;g<35&&me===token;g++){const runs=await tryAll(Array.from({length:POP},(_,i)=>i===0&&top?top.w:sample(dist,rand)),12);if(me!==token)return;tries+=POP;const e=update(dist,runs,KEEP);if(!top||e.score>top.score)top=e;finals.push(...runs.sort((a,b)=>b.score-a.score).slice(0,3).map(r=>r.w));}
+      if(me!==token)return;best=top;await exam();}})();
   // Show whole rounds of tries as they come in: the first one, then the newest each time the floor is free.
   for(let k=0;k<4&&me===token;k++){let r;while(me===token&&!(r=rounds.at(-1)))await tick(60);if(me!==token)return;if(k===0)r=rounds.find(Boolean)??r;
-    const near=k===0?'Round 1. No idea what legs are for.':`Round ${r.g+1}. ${best.x>1.2?'Now we’re getting somewhere.':best.x>.4?'It’s starting to get it.':'Still working it out.'}`;
+    const near=k===0?(from?'Round 1. Still walking like nothing’s missing.':robot.bends.length?'Round 1. No idea how to move.':'Round 1. No idea what legs are for.'):`Round ${r.g+1}. ${best.x>1.2?'Now we’re getting somewhere.':best.x>.4?'It’s starting to get it.':'Still working it out.'}`;
     say(near,`${((r.g+1)*POP).toLocaleString()} tries so far. The best went ${Math.max(0,r.runs[0].x).toFixed(1)} m.`);await race(r.runs,me,k===0?3.6:4.4);if(k&&r.g>=ROUNDS-1)break;}
   await train;if(me!==token)return;clearGhosts();begin();}
 const tick=ms=>new Promise(r=>setTimeout(r,ms));
@@ -105,9 +111,9 @@ function stepRace(dt){if(!play)return;play.t+=dt;const f=play.t*50,d=shadowSim.d
   if(play.t>play.secs){const ok=play.ok;play.ok=()=>{};ok();}}
 
 /* ---------- the finished walker ---------- */
-let ids,shadowIds,falls=0,down=0,acc=0,home=0;
+let tries=0,ids,shadowIds,falls=0,down=0,acc=0,home=0;
 function begin(){mode='walk';sim.reset();falls=0;down=0;home=0;if(champ){champ.visible=true;pose(champ,sim.d,ids);}
-  const v=best.x/20;const worm=robot.bends.length>0,n=(ROUNDS*POP+80).toLocaleString();say(best.fell?'It keeps falling over.':v<.05?'It’s doing its best.':worm?'Off it goes!':'Up you get!',best.fell||v<.05?`That was ${n} tries. Some bodies are hard to ${worm?'crawl':'walk'} in.`:worm?`No legs, so it learned to ripple. ${n} tries, and nobody showed it how.`:`It worked this out by itself in ${n} tries. Nobody showed it how.`);buttons();}
+  const v=best.x/20;const worm=robot.bends.length>0,n=tries.toLocaleString();say(best.fell?'It keeps falling over.':v<.05?'It’s doing its best.':worm?'Off it goes!':'Up you get!',best.fell||v<.05?`That was ${n} tries. Some bodies are hard to ${worm?'crawl':'walk'} in.`:worm?`No legs, so it learned to ripple. ${n} tries, and nobody showed it how.`:`It worked this out by itself in ${n} tries. Nobody showed it how.`);buttons();}
 function buttons(){const legs=robot.parts.filter(p=>p.leg||p.id.startsWith('limb')).length;$('#pull').disabled=!legs||mode!=='walk'&&mode!=='hurt';$('#pull').textContent=robot.parts.some(p=>p.leg)?'Pull off a leg':'Pull something off';$('#shove').disabled=mode==='learn';$('#more').hidden=mode!=='hurt';$('#acts').classList.toggle('busy',mode==='learn'||mode==='rise');}
 function stepWalk(dt){if(!sim||!best)return;acc=Math.min(acc+dt,.05);while(acc>=.005){sim.step(best.w);acc-=.005;}const q=sim.d.qpos;
   if(sim.down)down+=dt;else down=0;if(down>1.3){falls++;down=0;home+=q[0];sim.reset();}
@@ -145,7 +151,7 @@ let then=performance.now();function size(){R.setSize(innerWidth,innerHeight,fals
 const goal=new T.Vector3(),want=new T.Vector3();
 function frame(t){const dt=Math.min(.05,(t-then)/1000);then=t;if(mode==='learn')stepRace(dt);else if(mode==='walk'||mode==='hurt')stepWalk(dt);stepBits(dt);
   if(mode==='learn'&&play){const lead=Math.max(0,...play.runs.slice(0,3).map(r=>r.rec[Math.min(r.rec.length/r.nq-1,play.t*50|0)*r.nq]));goal.set(lead*.5+.2,-.2,.55);want.set(goal.x-1.5-lead*.1,-6-lead*.2,3.5);cam.position.lerp(want,1-Math.exp(-dt*1.6));orb.target.lerp(goal,1-Math.exp(-dt*3));}
-  else if(sim&&champ&&mode!=='rise'){const q=sim.d.qpos;goal.set(q[0],q[1],robot.rest*.8);V.copy(goal).sub(orb.target);const k=1-Math.exp(-dt*4);orb.target.addScaledVector(V,k);cam.position.addScaledVector(V,k);const r=cam.position.distanceTo(orb.target);if(entered!==token){want.set(goal.x+1.0,goal.y-2.9,goal.z+.75);cam.position.lerp(want,1-Math.exp(-dt*2));if(cam.position.distanceTo(want)<.15)entered=token;}}
+  else if(sim&&champ&&mode!=='rise'){const q=sim.d.qpos;goal.set(q[0],q[1],robot.rest*.8);V.copy(goal).sub(orb.target);const k=1-Math.exp(-dt*4);orb.target.addScaledVector(V,k);cam.position.addScaledVector(V,k);const r=cam.position.distanceTo(orb.target);if(entered!==token){want.set(goal.x+1.0,goal.y-2.9,goal.z+.75);cam.position.lerp(want,1-Math.exp(-dt*2));if(mode==='walk'&&cam.position.distanceTo(want)<.15)entered=token;}}
   sun.position.set(orb.target.x-3,orb.target.y-4,8);sun.target.position.copy(orb.target);orb.update();R.render(S,cam);requestAnimationFrame(frame);}
 let entered=-1;$('#gl').addEventListener('pointerdown',()=>entered=token);
 size();const given=unpack(location.hash.slice(1));if(given.length)strokes=given;drawPad();requestAnimationFrame(frame);
