@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M9 18v10M22 18v10' stroke='%232b2a33' stroke-width='4' stroke-linecap='round'/%3E%3Cellipse cx='16' cy='13' rx='13' ry='8.500' fill='%23e4572e'/%3E%3Ccircle cx='23' cy='11' r='2' fill='%23fff'/%3E%3C/svg%3E">
 <title>Up You Get: draw a creature, it learns to walk</title>
 <meta name="description" content="Draw a creature. It puffs up into a robot and teaches itself to walk, live in your browser.">
 <style>
@@ -20,7 +21,7 @@ button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:7
 #say{position:absolute;top:max(18px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(92vw,640px);text-align:center;font-size:clamp(20px,3.4vw,32px);font-weight:700;line-height:1.15;text-wrap:balance}
 #say small{display:block;font-size:16px;font-weight:500;margin-top:6px}
 #acts{position:absolute;bottom:max(18px,env(safe-area-inset-bottom));left:0;right:0;padding:0 12px}
-#acts.busy button:not(#again){display:none}#graph{position:absolute;left:18px;bottom:88px;width:220px}@media(max-width:700px){#graph{width:130px;bottom:150px}}
+#acts.busy button:not(#again){display:none}#graph{position:absolute;left:18px;bottom:88px;width:220px}@media(max-width:700px){#graph{width:130px;bottom:205px}}
 #err{color:#b3261e;min-height:1.4em;font-weight:700}
 </style></head><body>
 <canvas id="gl" aria-label="3D view of your creature"></canvas>
